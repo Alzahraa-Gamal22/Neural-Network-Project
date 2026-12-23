@@ -1,0 +1,44 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment Variables
+.env
+.env.*
+
+# Model Files
+*.h5
+*.keras
+*.pkl
+*.joblib
+*.ckpt
+*.weights.h5
+
+# Processed Data
+data/processed/
+data/interim/
+
+# Logs
+*.log
+
+# Cache
+.cache/
