@@ -149,3 +149,8 @@ The dataset was introduced in the research paper:
 
 *https://huggingface.co/papers/2003.04807* 
 
+**Live Demo:**
+[Neural Network Project](https://neural-network-project-jth6aekmag87sojxetwkna.streamlit.app/)
+
+Explore the deployed application and test the trained BiLSTM model for Banking77 customer intent classification.
+
