@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import html
 
-import altair as alt
-import pandas as pd
 import streamlit as st
 
 from predictor import (
@@ -16,8 +14,8 @@ from predictor import (
 )
 
 st.set_page_config(
-    page_title="Banking customer intent detection",
-    layout="wide",
+    page_title="Banking Customer Intent Detection",
+    layout="centered",
     initial_sidebar_state="collapsed",
 )
 
@@ -30,7 +28,7 @@ EXAMPLE_INQUIRIES: list[tuple[str, str]] = [
 
 
 def inject_styles() -> None:
-    """Apply a light, high-contrast internal banking tool theme using IBM Plex Sans."""
+    """Apply a centered, single-column banking dashboard theme."""
     st.markdown(
         """
 <style>
@@ -38,18 +36,22 @@ def inject_styles() -> None:
 
 :root {
     --navy: #0f233c;
-    --navy-muted: #dbe4f0;
-    --bg: #f4f6f9;
-    --card: #ffffff;
+    --navy-sub: #d6e2f0;
+    --blue: #165ba3;
+    --blue-hover: #114882;
+    --blue-soft: #edf4fb;
+    --blue-mid: #4e84bd;
+    --blue-light: #93b7dc;
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-subtle: #eef2f6;
     --ink: #0f233c;
-    --muted: #4b5b70;
-    --line: #d4dde7;
-    --input-line: #76869c;
-    --brand: #0b4f8a;
-    --brand-hover: #083d6b;
-    --brand-tint: #eef4fa;
-    --radius-card: 10px;
+    --muted: #4a5a70;
+    --border: #dbe2eb;
+    --control-border: #78889e;
+    --radius-card: 12px;
     --radius-control: 8px;
+    --shadow-card: 0 1px 3px rgba(15, 35, 60, 0.05), 0 4px 12px rgba(15, 35, 60, 0.04);
 }
 
 html, body, .stApp, .stApp p, .stApp span, .stApp div, .stApp label,
@@ -67,92 +69,76 @@ html, body, .stApp, .stApp p, .stApp span, .stApp div, .stApp label,
 }
 
 .block-container {
-    max-width: 1180px;
-    padding: 1.25rem 1.5rem 2.75rem;
+    max-width: 840px;
+    padding: 1.5rem 1.25rem 3rem;
 }
 
 /* Header */
 .app-header {
     background-color: var(--navy);
-    border-bottom: 4px solid var(--brand);
+    border-bottom: 4px solid var(--blue);
     border-radius: var(--radius-card);
-    padding: 1.5rem 1.75rem;
+    padding: 1.75rem 2rem;
     margin-bottom: 1.25rem;
-}
-
-.app-header-kicker {
-    color: #b7c9df;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    margin: 0 0 0.35rem;
+    box-shadow: var(--shadow-card);
 }
 
 .app-header h1 {
     color: #ffffff;
-    font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+    font-size: clamp(1.45rem, 2.8vw, 1.9rem);
     font-weight: 600;
     line-height: 1.25;
-    margin: 0 0 0.4rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.5rem;
     padding: 0;
 }
 
 .app-header p {
-    color: var(--navy-muted);
+    color: var(--navy-sub);
     font-size: 0.95rem;
     line-height: 1.55;
     margin: 0;
-    max-width: 72ch;
 }
 
 /* Card containers */
 .st-key-input_card,
-.st-key-top3_card,
-.main-pred-card,
-.surface-card,
-.empty-state-card {
-    background-color: var(--card);
-    border: 1px solid var(--line);
+.results-card,
+.empty-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    padding: 1.35rem 1.5rem;
+    box-shadow: var(--shadow-card);
+    padding: 1.5rem 1.65rem;
+    margin-bottom: 1.25rem;
 }
 
-.st-key-input_card {
-    padding: 1.35rem 1.4rem;
-}
-
-.main-pred-card {
-    border-left: 5px solid var(--brand);
-    margin-bottom: 1rem;
-}
-
-.st-key-top3_card {
-    margin-bottom: 1rem;
-}
-
-.section-label,
-.card-kicker {
-    font-size: 0.875rem;
+.section-heading {
+    font-size: 0.95rem;
     font-weight: 600;
     color: var(--ink);
-    margin: 0 0 0.55rem;
+    margin: 0 0 0.65rem;
 }
 
-.helper-hint {
-    font-size: 0.825rem;
+.sub-heading {
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--muted);
-    margin: 0.35rem 0 0.9rem;
-    line-height: 1.45;
+    margin: 0 0 0.6rem;
 }
 
-.divider-line {
+.input-hint {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: 0.4rem 0 0.95rem;
+}
+
+.section-divider {
     border: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--border);
     margin: 1.15rem 0 1rem;
 }
 
-/* Textarea: prevent BaseWeb double border and keep clear keyboard focus */
+/* Textarea: single clean border */
 div[data-testid="stTextArea"] > div {
     border: none !important;
     box-shadow: none !important;
@@ -160,9 +146,9 @@ div[data-testid="stTextArea"] > div {
 }
 
 div[data-testid="stTextArea"] div[data-baseweb="textarea"] {
-    border: 1px solid var(--input-line) !important;
+    border: 1px solid var(--control-border) !important;
     border-radius: var(--radius-control) !important;
-    background-color: var(--card) !important;
+    background-color: var(--surface) !important;
     box-shadow: none !important;
     padding: 0 !important;
 }
@@ -170,22 +156,22 @@ div[data-testid="stTextArea"] div[data-baseweb="textarea"] {
 div[data-testid="stTextArea"] div[data-baseweb="base-input"] {
     border: none !important;
     box-shadow: none !important;
-    background-color: transparent !important;
+    background: transparent !important;
 }
 
 div[data-testid="stTextArea"] textarea {
     border: none !important;
     box-shadow: none !important;
     outline: none !important;
-    background-color: transparent !important;
+    background: transparent !important;
     color: var(--ink) !important;
     font-size: 0.95rem !important;
     line-height: 1.55 !important;
-    padding: 0.7rem 0.85rem !important;
+    padding: 0.75rem 0.9rem !important;
 }
 
 div[data-testid="stTextArea"] textarea::placeholder {
-    color: #5d6c80 !important;
+    color: #5c6c82 !important;
     opacity: 1 !important;
 }
 
@@ -194,10 +180,9 @@ div[data-testid="stTextArea"] div[data-baseweb="textarea"]:hover {
 }
 
 div[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
-    border-color: var(--brand) !important;
-    outline: 2px solid var(--brand) !important;
+    border-color: var(--blue) !important;
+    outline: 2px solid var(--blue) !important;
     outline-offset: 2px !important;
-    box-shadow: none !important;
 }
 
 /* Buttons */
@@ -206,75 +191,84 @@ div[data-testid="stButton"] > button {
     font-weight: 500;
     font-size: 0.9rem;
     min-height: 2.6rem;
-    padding: 0.45rem 0.9rem;
+    padding: 0.45rem 0.85rem;
     box-shadow: none !important;
     transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 div[data-testid="stButton"] > button[kind="primary"] {
-    background-color: var(--brand);
-    border: 1px solid var(--brand);
+    background-color: var(--blue);
+    border: 1px solid var(--blue);
     color: #ffffff;
 }
 
 div[data-testid="stButton"] > button[kind="primary"]:hover {
-    background-color: var(--brand-hover);
-    border-color: var(--brand-hover);
+    background-color: var(--blue-hover);
+    border-color: var(--blue-hover);
     color: #ffffff;
 }
 
 div[data-testid="stButton"] > button[kind="secondary"] {
-    background-color: var(--card);
-    border: 1px solid var(--input-line);
+    background-color: var(--surface);
+    border: 1px solid var(--control-border);
     color: var(--ink);
 }
 
 div[data-testid="stButton"] > button[kind="secondary"]:hover {
-    background-color: var(--brand-tint);
-    border-color: var(--brand);
+    background-color: var(--blue-soft);
+    border-color: var(--blue);
     color: var(--ink);
 }
 
 div[data-testid="stButton"] > button:focus-visible {
-    outline: 2px solid var(--brand) !important;
+    outline: 2px solid var(--blue) !important;
     outline-offset: 2px !important;
-    box-shadow: none !important;
 }
 
-/* Main prediction hierarchy */
+/* Classification report */
+.report-kicker {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0 0 0.75rem;
+}
+
+.primary-result {
+    border-left: 4px solid var(--blue);
+    padding-left: 1rem;
+}
+
 .pred-header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
     gap: 1rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.95rem;
 }
 
-.pred-title-group {
+.pred-title-wrap {
     min-width: 0;
-    flex: 1 1 220px;
+    flex: 1 1 260px;
 }
 
 .pred-title {
-    font-size: clamp(1.35rem, 2.1vw, 1.65rem);
+    font-size: clamp(1.35rem, 2.4vw, 1.65rem);
     font-weight: 600;
     color: var(--ink);
     line-height: 1.25;
     margin: 0 0 0.4rem;
 }
 
-.intent-code,
-.rank-raw {
+.intent-code {
+    display: inline-block;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.78rem;
     color: var(--muted);
-}
-
-.intent-code {
-    display: inline-block;
-    background-color: #f1f4f8;
-    border: 1px solid var(--line);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--border);
     border-radius: 5px;
     padding: 0.15rem 0.45rem;
 }
@@ -285,9 +279,9 @@ div[data-testid="stButton"] > button:focus-visible {
 }
 
 .conf-value {
-    font-size: clamp(1.65rem, 2.4vw, 2rem);
+    font-size: clamp(1.7rem, 2.6vw, 2.05rem);
     font-weight: 600;
-    color: var(--brand);
+    color: var(--blue);
     line-height: 1.1;
     margin-bottom: 0.35rem;
     font-variant-numeric: tabular-nums;
@@ -307,8 +301,8 @@ div[data-testid="stButton"] > button:focus-visible {
 }
 
 .tier-medium {
-    background-color: #e6eff8;
-    color: #0b4f8a;
+    background-color: var(--blue-soft);
+    color: var(--blue);
 }
 
 .tier-low {
@@ -317,15 +311,16 @@ div[data-testid="stButton"] > button:focus-visible {
 }
 
 .conf-track {
-    height: 8px;
-    background-color: #e4eaf1;
-    border-radius: 4px;
+    height: 9px;
+    background-color: var(--surface-subtle);
+    border-radius: 5px;
     overflow: hidden;
 }
 
 .conf-fill {
     height: 100%;
-    background-color: var(--brand);
+    background-color: var(--blue);
+    border-radius: 5px;
 }
 
 .conf-scale {
@@ -333,59 +328,92 @@ div[data-testid="stButton"] > button:focus-visible {
     justify-content: space-between;
     font-size: 0.75rem;
     color: var(--muted);
-    margin-top: 0.4rem;
+    margin-top: 0.38rem;
 }
 
-/* Top 3 candidate rows */
-.rank-list {
-    margin-bottom: 0.85rem;
+.report-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 1.35rem 0;
 }
 
-.rank-row {
+/* Top 3 probability bars */
+.top3-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.top3-item-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
     gap: 0.75rem;
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--line);
+    margin-bottom: 0.35rem;
 }
 
-.rank-row:last-child {
-    border-bottom: none;
-}
-
-.rank-left {
+.top3-label-group {
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    align-items: baseline;
+    gap: 0.55rem;
     min-width: 0;
+    flex-wrap: wrap;
 }
 
-.rank-badge {
-    font-size: 0.82rem;
+.top3-rank {
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--muted);
-    width: 1.75rem;
-    flex-shrink: 0;
+    min-width: 1.5rem;
 }
 
-.rank-badge.rank-1 {
-    color: var(--brand);
+.top3-rank.rank-1 {
+    color: var(--blue);
 }
 
-.rank-name {
-    font-weight: 600;
+.top3-name {
     font-size: 0.94rem;
+    font-weight: 600;
     color: var(--ink);
-    line-height: 1.3;
 }
 
-.rank-pct {
+.top3-raw {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.top3-pct {
+    font-size: 0.92rem;
     font-weight: 600;
-    font-size: 0.94rem;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
+}
+
+.prob-track {
+    height: 8px;
+    background-color: var(--surface-subtle);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.prob-fill-1 {
+    height: 100%;
+    background-color: var(--blue);
+    border-radius: 4px;
+}
+
+.prob-fill-2 {
+    height: 100%;
+    background-color: var(--blue-mid);
+    border-radius: 4px;
+}
+
+.prob-fill-3 {
+    height: 100%;
+    background-color: var(--blue-light);
+    border-radius: 4px;
 }
 
 /* Interpretation */
@@ -397,50 +425,29 @@ div[data-testid="stButton"] > button:focus-visible {
 }
 
 /* Empty state */
-.empty-state-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--ink);
-    margin: 0 0 0.45rem;
+.empty-card {
+    padding: 1.25rem 1.5rem;
 }
 
-.empty-state-body {
-    font-size: 0.925rem;
+.empty-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 0.3rem;
+}
+
+.empty-desc {
+    font-size: 0.88rem;
     color: var(--muted);
-    line-height: 1.55;
-    margin: 0 0 1rem;
-}
-
-.empty-state-list {
+    line-height: 1.5;
     margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--line);
-}
-
-.empty-state-list li {
-    padding: 0.7rem 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 0.9rem;
-    color: var(--ink);
-    line-height: 1.45;
-}
-
-.empty-state-list li:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-}
-
-.empty-state-list strong {
-    color: var(--ink);
-    font-weight: 600;
 }
 
 /* Error / alert states */
 .unavailable-card {
     background-color: #fdf1f1;
     border: 1px solid #d98282;
-    border-left: 5px solid #9f1d1d;
+    border-left: 4px solid #9f1d1d;
     border-radius: var(--radius-card);
     padding: 1.25rem 1.4rem;
     color: #7c1818;
@@ -454,7 +461,7 @@ div[data-testid="stButton"] > button:focus-visible {
 
 .unavailable-body {
     margin: 0;
-    font-size: 0.925rem;
+    font-size: 0.92rem;
     line-height: 1.5;
 }
 
@@ -463,22 +470,19 @@ div[data-testid="stAlert"] {
     margin-top: 0.85rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 640px) {
     .block-container {
-        padding: 0.75rem 0.9rem 2rem;
+        padding: 0.9rem 0.85rem 2.25rem;
     }
 
     .app-header {
-        padding: 1.2rem 1.2rem;
-        margin-bottom: 1rem;
+        padding: 1.25rem 1.25rem;
     }
 
     .st-key-input_card,
-    .st-key-top3_card,
-    .main-pred-card,
-    .surface-card,
-    .empty-state-card {
-        padding: 1.1rem 1.1rem;
+    .results-card,
+    .empty-card {
+        padding: 1.15rem 1.15rem;
     }
 
     .conf-readout {
@@ -530,38 +534,54 @@ def _confidence_tier(confidence_pct: float) -> tuple[str, str]:
 
 
 def render_empty_state() -> None:
-    """Render a structured empty state before the first classification."""
+    """Render a compact empty state below the inquiry form before first analysis."""
     st.markdown(
         """
-<div class="empty-state-card">
-<div class="card-kicker">Classification output</div>
-<div class="empty-state-title">No inquiry analyzed yet</div>
-<p class="empty-state-body">
-Enter a customer message on the left and click Analyze, or choose one of the four example inquiries to preview the model output.
+<div class="empty-card">
+<div class="empty-title">Classification results</div>
+<p class="empty-desc">
+Enter a customer inquiry above and select <strong>Analyze</strong>, or choose one of the example inquiries, to view the predicted intent, model confidence, top 3 candidates, and interpretation.
 </p>
-<ul class="empty-state-list">
-<li><strong>Main prediction</strong> — Identifies the most likely intent across 77 banking categories alongside the model confidence score.</li>
-<li><strong>Top 3 candidates</strong> — Compares the three highest-scoring intents with a probability bar chart.</li>
-<li><strong>Interpretation</strong> — Summarizes the customer issue in plain operational language.</li>
-</ul>
 </div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def render_main_prediction(result: PredictionResult) -> None:
-    """Render the primary predicted banking intent and confidence indicator."""
+def render_classification_results(result: PredictionResult) -> None:
+    """Render the full classification report below the customer inquiry section."""
     top = result.top_prediction
     tier_label, tier_class = _confidence_tier(top.confidence_pct)
     clamped_width = max(1.5, min(100.0, top.confidence_pct))
 
+    top3_rows: list[str] = []
+    for item in result.top_3:
+        bar_width = max(1.0, min(100.0, item.confidence_pct))
+        top3_rows.append(
+            f'<div class="top3-item">'
+            f'<div class="top3-item-header">'
+            f'<div class="top3-label-group">'
+            f'<span class="top3-rank rank-{item.rank}">#{item.rank}</span>'
+            f'<span class="top3-name">{html.escape(item.display_name)}</span>'
+            f'<span class="top3-raw">{html.escape(item.raw_intent)}</span>'
+            f'</div>'
+            f'<span class="top3-pct">{item.confidence_pct:.2f}%</span>'
+            f'</div>'
+            f'<div class="prob-track" role="progressbar" aria-label="{html.escape(item.display_name)} probability" aria-valuenow="{item.confidence_pct:.1f}" aria-valuemin="0" aria-valuemax="100">'
+            f'<div class="prob-fill-{item.rank}" style="width: {bar_width:.2f}%;"></div>'
+            f'</div>'
+            f'</div>'
+        )
+
     st.markdown(
         f"""
-<div class="main-pred-card">
-<div class="card-kicker">Main prediction</div>
+<section class="results-card" aria-label="Classification results">
+<div class="report-kicker">Classification report</div>
+
+<div class="primary-result">
+<div class="section-heading">Predicted banking intent</div>
 <div class="pred-header">
-<div class="pred-title-group">
+<div class="pred-title-wrap">
 <div class="pred-title">{html.escape(top.display_name)}</div>
 <span class="intent-code">{html.escape(top.raw_intent)}</span>
 </div>
@@ -579,139 +599,19 @@ def render_main_prediction(result: PredictionResult) -> None:
 <span>100%</span>
 </div>
 </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
+<hr class="report-divider" />
 
-def render_top_3_predictions(result: PredictionResult) -> None:
-    """Render the top 3 intent candidates with a horizontal comparison bar chart."""
-    with st.container(border=True, key="top3_card"):
-        rows_html = ['<div class="card-kicker">Top 3 predictions</div><div class="rank-list">']
-        for item in result.top_3:
-            rows_html.append(
-                f'<div class="rank-row">'
-                f'<div class="rank-left">'
-                f'<span class="rank-badge rank-{item.rank}">#{item.rank}</span>'
-                f'<div style="min-width:0;">'
-                f'<div class="rank-name">{html.escape(item.display_name)}</div>'
-                f'<div class="rank-raw">{html.escape(item.raw_intent)}</div>'
-                f'</div>'
-                f'</div>'
-                f'<div class="rank-pct">{item.confidence_pct:.2f}%</div>'
-                f'</div>'
-            )
-        rows_html.append("</div>")
-        st.markdown("".join(rows_html), unsafe_allow_html=True)
-
-        chart_df = pd.DataFrame(
-            [
-                {
-                    "Intent": item.display_name,
-                    "RawIntent": item.raw_intent,
-                    "Confidence": round(item.confidence_pct, 2),
-                    "Label": f"{item.confidence_pct:.2f}%",
-                    "Rank": f"#{item.rank}",
-                }
-                for item in result.top_3
-            ]
-        )
-
-        max_conf = float(chart_df["Confidence"].max())
-        if max_conf > 80.0:
-            x_upper = 122.0
-            x_ticks = [0, 25, 50, 75, 100]
-        else:
-            x_upper = max(25.0, min(122.0, max_conf * 1.28))
-            x_ticks = None
-
-        color_scale = alt.Scale(
-            domain=["#1", "#2", "#3"],
-            range=["#0b4f8a", "#5689b8", "#9cbcd9"],
-        )
-
-        axis_kwargs = {
-            "labelColor": "#4b5b70",
-            "titleColor": "#4b5b70",
-            "labelFont": "IBM Plex Sans",
-            "titleFont": "IBM Plex Sans",
-            "labelFontSize": 11,
-            "titleFontSize": 12,
-            "gridColor": "#e6ecf2",
-            "domainColor": "#cbd5e1",
-            "tickCount": 5,
-        }
-        if x_ticks is not None:
-            axis_kwargs["values"] = x_ticks
-
-        bars = (
-            alt.Chart(chart_df)
-            .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5, size=24)
-            .encode(
-                x=alt.X(
-                    "Confidence:Q",
-                    scale=alt.Scale(domain=[0, x_upper]),
-                    title="Confidence (%)",
-                    axis=alt.Axis(**axis_kwargs),
-                ),
-                y=alt.Y(
-                    "Intent:N",
-                    sort="-x",
-                    title=None,
-                    axis=alt.Axis(
-                        labelColor="#0f233c",
-                        labelFont="IBM Plex Sans",
-                        labelFontSize=12,
-                        labelLimit=165,
-                        ticks=False,
-                        domain=False,
-                    ),
-                ),
-                color=alt.Color("Rank:N", scale=color_scale, legend=None),
-                tooltip=[
-                    alt.Tooltip("Intent:N", title="Intent"),
-                    alt.Tooltip("RawIntent:N", title="Category key"),
-                    alt.Tooltip("Confidence:Q", title="Confidence (%)", format=".2f"),
-                ],
-            )
-        )
-
-        labels = (
-            alt.Chart(chart_df)
-            .mark_text(
-                align="left",
-                baseline="middle",
-                dx=7,
-                color="#0f233c",
-                font="IBM Plex Sans",
-                fontSize=12,
-                fontWeight=600,
-            )
-            .encode(
-                x=alt.X("Confidence:Q"),
-                y=alt.Y("Intent:N", sort="-x"),
-                text=alt.Text("Label:N"),
-            )
-        )
-
-        chart = (
-            (bars + labels)
-            .properties(height=138, background="transparent")
-            .configure(font="IBM Plex Sans")
-            .configure_view(strokeWidth=0)
-        )
-        st.altair_chart(chart, width="stretch", theme=None)
-
-
-def render_interpretation(result: PredictionResult) -> None:
-    """Render a concise, human-understandable explanation of the predicted intent."""
-    top = result.top_prediction
-    st.markdown(
-        f"""
-<div class="surface-card">
-<div class="card-kicker">What this means</div>
-<p class="interp-text">{html.escape(top.description)}</p>
+<div class="section-heading">Top 3 predicted intents</div>
+<div class="top3-list">
+{''.join(top3_rows)}
 </div>
+
+<hr class="report-divider" />
+
+<div class="section-heading">Interpretation</div>
+<p class="interp-text">{html.escape(top.description)}</p>
+</section>
         """,
         unsafe_allow_html=True,
     )
@@ -725,10 +625,9 @@ def main() -> None:
     st.markdown(
         """
 <header class="app-header">
-<div class="app-header-kicker">Customer support triage</div>
-<h1>Banking customer intent detection</h1>
+<h1>Banking Customer Intent Detection</h1>
 <p>
-Enter a customer banking inquiry or problem in natural language to identify the most likely of 77 banking intents and how confident the model is.
+Enter a customer banking inquiry or problem in natural language to classify it across 77 banking intent categories and review model confidence.
 </p>
 </header>
         """,
@@ -749,57 +648,49 @@ Enter a customer banking inquiry or problem in natural language to identify the 
         )
         return
 
-    left_col, right_col = st.columns([1.0, 1.25], gap="large")
+    with st.container(border=True, key="input_card"):
+        st.markdown('<div class="section-heading">Customer inquiry</div>', unsafe_allow_html=True)
+        st.text_area(
+            label="Customer inquiry",
+            key="inquiry_input",
+            height=140,
+            placeholder="e.g., My card was swallowed by the ATM when I tried to withdraw cash...",
+            label_visibility="collapsed",
+        )
+        st.markdown(
+            '<div class="input-hint">Describe the customer issue in plain text to evaluate intent probabilities.</div>',
+            unsafe_allow_html=True,
+        )
 
-    with left_col:
-        with st.container(border=True, key="input_card"):
-            st.markdown('<div class="section-label">Customer inquiry</div>', unsafe_allow_html=True)
-            st.text_area(
-                label="Customer inquiry",
-                key="inquiry_input",
-                height=136,
-                placeholder="e.g., My card was swallowed by the ATM when I tried to withdraw cash...",
-                label_visibility="collapsed",
-            )
-            st.markdown(
-                '<div class="helper-hint">Paste or type the customer message exactly as received.</div>',
-                unsafe_allow_html=True,
-            )
+        btn_col1, btn_col2, _ = st.columns([1.15, 0.95, 2.9], gap="small")
+        with btn_col1:
+            analyze_clicked = st.button("Analyze", type="primary", width="stretch")
+        with btn_col2:
+            st.button("Clear", type="secondary", width="stretch", on_click=_on_clear)
 
-            btn_col1, btn_col2 = st.columns([1.3, 1.0], gap="small")
-            with btn_col1:
-                analyze_clicked = st.button("Analyze", type="primary", width="stretch")
-            with btn_col2:
-                st.button("Clear", type="secondary", width="stretch", on_click=_on_clear)
+        warning_slot = st.empty()
 
-            warning_slot = st.empty()
-
-            st.markdown('<hr class="divider-line" />', unsafe_allow_html=True)
-            st.markdown('<div class="section-label">Try an example</div>', unsafe_allow_html=True)
-
-            for row_start in range(0, len(EXAMPLE_INQUIRIES), 2):
-                ex_cols = st.columns(2, gap="small")
-                for col, (short_label, full_text) in zip(
-                    ex_cols, EXAMPLE_INQUIRIES[row_start : row_start + 2]
-                ):
-                    with col:
-                        st.button(
-                            short_label,
-                            key=f"example_{short_label}",
-                            type="secondary",
-                            width="stretch",
-                            on_click=_on_select_example,
-                            args=(full_text,),
-                        )
+        st.markdown('<hr class="section-divider" />', unsafe_allow_html=True)
+        st.markdown('<div class="sub-heading">Try an example</div>', unsafe_allow_html=True)
+        ex_cols = st.columns(len(EXAMPLE_INQUIRIES), gap="small")
+        for col, (short_label, full_text) in zip(ex_cols, EXAMPLE_INQUIRIES):
+            with col:
+                st.button(
+                    short_label,
+                    key=f"example_{short_label}",
+                    type="secondary",
+                    width="stretch",
+                    on_click=_on_select_example,
+                    args=(full_text,),
+                )
 
     should_run = analyze_clicked or st.session_state.pop("run_pending", False)
     if should_run:
         query = st.session_state.get("inquiry_input", "")
         try:
-            with right_col:
-                with st.spinner("Analyzing inquiry..."):
-                    st.session_state["prediction_result"] = predictor.predict(query)
-                    st.session_state["input_warning"] = None
+            with st.spinner("Analyzing inquiry..."):
+                st.session_state["prediction_result"] = predictor.predict(query)
+                st.session_state["input_warning"] = None
         except InvalidInputError as exc:
             st.session_state["prediction_result"] = None
             st.session_state["input_warning"] = str(exc)
@@ -810,14 +701,11 @@ Enter a customer banking inquiry or problem in natural language to identify the 
     if st.session_state.get("input_warning"):
         warning_slot.warning(st.session_state["input_warning"])
 
-    with right_col:
-        result: PredictionResult | None = st.session_state.get("prediction_result")
-        if result is not None:
-            render_main_prediction(result)
-            render_top_3_predictions(result)
-            render_interpretation(result)
-        else:
-            render_empty_state()
+    result: PredictionResult | None = st.session_state.get("prediction_result")
+    if result is not None:
+        render_classification_results(result)
+    else:
+        render_empty_state()
 
 
 if __name__ == "__main__":
